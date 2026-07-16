@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GenAI Auto Support Team Detection — CDOC</title>
+<style>
+  :root{
+    --navy-deep:#00003a;
+    --navy-panel:#080d47;
+    --navy-panel-2:#0d1660;
+    --teal:#2fd8c9;
+    --blue:#3b6cf6;
+    --amber:#f2a93b;
+    --green:#2fae66;
+    --red:#f0555c;
+    --text:#f4f6ff;
+    --muted:#9aa3d0;
+    --line:rgba(255,255,255,0.10);
+    --display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --body: 'Inter', 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', 'Consolas', monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(59,108,246,0.25), transparent 60%),
+      radial-gradient(900px 500px at 100% 30%, rgba(47,216,201,0.12), transparent 60%),
+      var(--navy-deep);
+    color:var(--text);
+    font-family:var(--body);
+    line-height:1.55;
+  }
+  a{color:inherit;}
+  button{font-family:inherit;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+  h1,h2,h3{font-family:var(--display); margin:0; letter-spacing:-0.01em;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--teal); display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .eyebrow::before{content:""; width:22px; height:1px; background:var(--teal); display:inline-block;}
+
+  /* NAV */
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(10px); background:rgba(0,0,44,0.75); border-bottom:1px solid var(--line);}
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; padding:16px 32px;}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700; font-size:16px;}
+  .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--teal); box-shadow:0 0 12px var(--teal);}
+  nav ul{list-style:none; display:flex; gap:28px; margin:0; padding:0; font-size:14px; color:var(--muted);}
+  nav ul li{margin-right:28px;} nav ul li:last-child{margin-right:0;}
+  nav ul a{text-decoration:none; transition:color .2s;}
+  nav ul a:hover{color:var(--text);}
+  .nav-cta{font-size:13px; padding:9px 16px; border-radius:7px; background:linear-gradient(120deg, var(--blue), var(--teal)); color:#00102b; font-weight:600; text-decoration:none;}
+
+  /* HERO */
+  header.hero{padding:80px 0 56px;}
+  .hero-grid{display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;}
+  .hero h1{font-size:42px; line-height:1.14; font-weight:700;}
+  .hero h1 span{color:var(--teal);}
+  .hero p.lead{color:var(--muted); font-size:16px; max-width:520px; margin-top:18px;}
+  .hero-actions{display:flex; gap:14px; margin-top:28px;}
+  .btn{padding:12px 22px; border-radius:8px; font-size:14px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:8px; cursor:pointer; border:none;}
+  .btn-primary{background:linear-gradient(120deg, var(--blue), var(--teal)); color:#00102b;}
+  .btn-ghost{border:1px solid var(--line); color:var(--text); background:transparent;}
+  .hero-stats{display:flex; gap:28px; margin-top:40px; flex-wrap:wrap;}
+  .hero-stats div{border-left:2px solid var(--teal); padding-left:12px;}
+  .hero-stats b{font-family:var(--mono); font-size:22px; display:block;}
+  .hero-stats span{font-size:12.5px; color:var(--muted);}
+
+  .flow-card{background:var(--navy-panel); border:1px solid var(--line); border-radius:16px; padding:26px; position:relative; overflow:hidden;}
+  .flow-card .cap{font-family:var(--mono); font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; margin-bottom:18px;}
+  .flow{position:relative; height:360px;}
+  .fnode{position:absolute; width:150px; padding:10px 12px; border-radius:9px; font-size:12.5px; font-weight:600; text-align:center; color:#00102b; box-shadow:0 6px 18px rgba(0,0,0,0.35);}
+  .fn1{top:0; left:50%; transform:translateX(-50%); background:linear-gradient(120deg,#4fd6ff,#2fd8c9); width:190px;}
+  .fn2{top:78px; left:50%; transform:translateX(-50%); background:linear-gradient(120deg,#3b6cf6,#2f56d8); color:#f4f6ff; width:190px;}
+  .fn3{top:156px; left:6px; background:linear-gradient(120deg,#5da2ff,#3b6cf6); color:#f4f6ff;}
+  .fn4{top:156px; right:6px; background:linear-gradient(120deg,#5da2ff,#3b6cf6); color:#f4f6ff;}
+  .fn5{top:234px; left:50%; transform:translateX(-50%); background:var(--amber); width:210px;}
+  .fn6{top:312px; left:50%; transform:translateX(-50%); background:var(--green); color:#00102b; width:210px;}
+  svg.flow-lines{position:absolute; top:0; left:0; width:100%; height:100%;}
+  .pulse{fill:var(--teal); filter:drop-shadow(0 0 6px var(--teal));}
+
+  section{padding:72px 0;}
+  section.alt{background:rgba(255,255,255,0.02); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .section-head{max-width:680px; margin-bottom:40px;}
+  .section-head h2{font-size:29px;}
+  .section-head p{color:var(--muted); margin-top:12px; font-size:15px;}
+
+  .about-box{background:var(--navy-panel); border:1px solid var(--line); border-radius:14px; padding:26px 30px; color:var(--muted); font-size:14.5px;}
+  .about-box b{color:var(--text);}
+
+  .modules{display:grid; grid-template-columns:repeat(4,1fr); gap:18px;}
+  .module{background:var(--navy-panel); border:1px solid var(--line); border-radius:12px; padding:20px;}
+  .module .num{font-family:var(--mono); color:var(--teal); font-size:13px; margin-bottom:10px;}
+  .module h3{font-size:15px; margin-bottom:8px;}
+  .module p{font-size:13px; color:var(--muted); margin:0;}
+
+  /* DASHBOARD MOCK */
+  .mock{background:var(--navy-panel); border:1px solid var(--line); border-radius:14px; overflow:hidden;}
+  .mock-top{display:flex; align-items:center; gap:8px; padding:12px 18px; border-bottom:1px solid var(--line); background:var(--navy-panel-2);}
+  .mock-top .b{width:9px;height:9px;border-radius:50%;}
+  .mock-top .b1{background:#f0555c;} .mock-top .b2{background:#f2a93b;} .mock-top .b3{background:#2fae66;}
+  .mock-top span{margin-left:10px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .mock-body{display:grid; grid-template-columns:200px 1fr; min-height:460px;}
+  .mock-side{border-right:1px solid var(--line); padding:18px 14px;}
+  .mock-side button{
+    display:block; width:100%; text-align:left; font-size:13px; padding:9px 10px; border-radius:7px; color:var(--muted);
+    margin-bottom:4px; background:transparent; border:none; cursor:pointer; font-family:inherit;
+  }
+  .mock-side button.active{background:rgba(47,216,201,0.12); color:var(--teal); font-weight:600;}
+  .mock-side button:hover{color:var(--text);}
+  .mock-main{padding:22px;}
+  .panel{display:none;}
+  .panel.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px;}
+  .card{background:var(--navy-panel-2); border:1px solid var(--line); border-radius:10px; padding:14px;}
+  .card b{font-family:var(--mono); font-size:22px; display:block;}
+  .card span{font-size:11.5px; color:var(--muted);}
+  .card.risk b{color:var(--amber);} .card.ok b{color:var(--green);} .card.pred b{color:var(--teal);}
+
+  .toolbar{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:center;}
+  .toolbar input[type=text], .toolbar select{
+    background:var(--navy-panel-2); border:1px solid var(--line); color:var(--text); font-size:13px;
+    padding:8px 12px; border-radius:7px; font-family:inherit;
+  }
+  .toolbar input[type=text]{flex:1; min-width:160px;}
+  .toolbar .spacer{flex:1;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--line);}
+  th{color:var(--muted); font-weight:500; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; cursor:pointer; user-select:none;}
+  th:hover{color:var(--text);}
+  th .arrow{opacity:0.5; font-size:10px;}
+  .tag{padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; white-space:nowrap;}
+  .tag.high{background:rgba(240,85,92,0.16); color:var(--red);}
+  .tag.med{background:rgba(242,169,59,0.16); color:var(--amber);}
+  .tag.low{background:rgba(47,174,102,0.16); color:var(--green);}
+  .conf{font-family:var(--mono); color:var(--teal);}
+  tr.new-row{animation:highlight 1.6s ease;}
+  @keyframes highlight{from{background:rgba(47,216,201,0.18);} to{background:transparent;}}
+
+  /* Incident & Prediction panel */
+  .predict-grid{display:grid; grid-template-columns:1fr 1.3fr; gap:22px;}
+  .predict-card{background:var(--navy-panel-2); border:1px solid var(--line); border-radius:12px; padding:20px;}
+  .gauge{width:140px; height:140px; border-radius:50%; margin:14px auto; display:flex; align-items:center; justify-content:center; position:relative;}
+  .gauge b{font-family:var(--mono); font-size:24px;}
+  .gauge span{position:absolute; bottom:26px; font-size:10.5px; color:var(--muted);}
+  .steps{margin:0; padding-left:18px; font-size:13px; color:var(--muted);}
+  .steps li{margin-bottom:7px;}
+  textarea{
+    width:100%; min-height:110px; background:var(--navy-deep); border:1px solid var(--line); color:var(--text);
+    border-radius:8px; padding:12px; font-family:var(--mono); font-size:12.5px; margin-top:10px; resize:vertical;
+  }
+  select#predictSelect{width:100%; margin-bottom:14px;}
+
+  /* Bridge call console */
+  .bc-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px 0; border-bottom:1px solid var(--line);}
+  .bc-info b{display:block; font-size:13.5px;}
+  .bc-info span{font-size:12px; color:var(--muted);}
+  .bc-chips{display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;}
+  .chip-sm{font-size:10.5px; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.06); color:var(--muted);}
+  .bc-status{font-size:12px; font-weight:600; padding:5px 12px; border-radius:20px; margin-right:10px;}
+  .bc-status.notstarted{background:rgba(255,255,255,0.08); color:var(--muted);}
+  .bc-status.scheduled{background:rgba(242,169,59,0.16); color:var(--amber);}
+  .bc-status.inprogress{background:rgba(59,108,246,0.18); color:#8fb1ff;}
+  .bc-status.completed{background:rgba(47,174,102,0.16); color:var(--green);}
+  .bc-action{background:var(--navy-deep); border:1px solid var(--line); color:var(--text); padding:7px 14px; border-radius:7px; font-size:12.5px; cursor:pointer;}
+  .bc-action:hover{border-color:var(--teal); color:var(--teal);}
+
+  /* Accuracy panel */
+  .acc-grid{display:grid; grid-template-columns:1.4fr 1fr; gap:24px; align-items:start;}
+  .chart-card{background:var(--navy-panel-2); border:1px solid var(--line); border-radius:12px; padding:20px;}
+  .chart-card .now{font-family:var(--mono); font-size:30px; color:var(--teal);}
+  .team-acc-row{display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .bar-bg{background:rgba(255,255,255,0.08); border-radius:6px; height:6px; width:100%; margin-top:6px; overflow:hidden;}
+  .bar-fill{height:100%; background:linear-gradient(90deg, var(--blue), var(--teal)); border-radius:6px;}
+
+  .benefits{display:grid; grid-template-columns:1.1fr 0.9fr; gap:40px;}
+  .qual h3{font-size:15px; margin:22px 0 8px;}
+  .qual ul{margin:0; padding-left:18px; color:var(--muted); font-size:13.5px;}
+  .qual ul li{margin-bottom:5px;}
+  .metric-row{display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid var(--line); font-size:14px;}
+  .metric-row .imp{font-family:var(--mono); font-weight:700;}
+  .imp.up{color:var(--green);} .imp.down{color:var(--teal);}
+
+  .stack{display:flex; flex-wrap:wrap; gap:10px;}
+  .chip{border:1px solid var(--line); padding:9px 15px; border-radius:20px; font-size:13px; background:var(--navy-panel); color:var(--muted);}
+
+  footer{padding:46px 0; border-top:1px solid var(--line);}
+  footer .wrap{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;}
+  footer .f-left{font-size:13px; color:var(--muted);}
+  footer .f-left b{color:var(--text); display:block; font-family:var(--display); font-size:15px; margin-bottom:4px;}
+
+  @media (max-width: 900px){
+    .hero-grid{grid-template-columns:1fr;}
+    .modules{grid-template-columns:repeat(2,1fr);}
+    .cards{grid-template-columns:repeat(2,1fr);}
+    .mock-body{grid-template-columns:1fr;}
+    .mock-side{display:flex; overflow-x:auto; border-right:none; border-bottom:1px solid var(--line);}
+    .mock-side button{width:auto; white-space:nowrap;}
+    .benefits{grid-template-columns:1fr;}
+    .predict-grid, .acc-grid{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion: reduce){ .pulse{animation:none !important;} }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span> CDOC · GenAI Support Routing</div>
+    <ul>
+      <li><a href="#about">About</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#dashboard">Dashboard</a></li>
+      <li><a href="#benefits">Benefits</a></li>
+    </ul>
+    <a class="nav-cta" href="#dashboard">Open dashboard</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">ServiceNow · P1 / P2 Incidents</div>
+      <h1>GenAI-powered <span>support&nbsp;team detection</span>, the moment an incident is raised.</h1>
+      <p class="lead">The platform reads the impacted service, historical incidents, CI/CD mappings, and past resolution patterns to predict the correct L1/L2/L3 team, trigger the bridge call, and hand the responder a head start — no manual routing, no guesswork.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#dashboard">Open the dashboard →</a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>↓ 60%</b><span>Manual routing effort</span></div>
+        <div><b>↓ 35%</b><span>Mean time to resolve</span></div>
+        <div><b>↑ 90%</b><span>Team prediction accuracy</span></div>
+      </div>
+    </div>
+
+    <div class="flow-card">
+      <div class="cap">Live routing path</div>
+      <div class="flow">
+        <svg class="flow-lines" viewBox="0 0 300 360">
+          <path id="p1" d="M150,34 L150,78" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+          <path id="p2" d="M150,110 L84,156" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+          <path id="p3" d="M150,110 L216,156" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+          <path id="p4" d="M84,178 L150,234" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+          <path id="p5" d="M216,178 L150,234" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+          <path id="p6" d="M150,266 L150,312" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+        </svg>
+        <div class="fnode fn1">ServiceNow · Incident Raised</div>
+        <div class="fnode fn2">GenAI Prediction Engine</div>
+        <div class="fnode fn3">Historical Incidents</div>
+        <div class="fnode fn4">CI/CD &amp; Service Map</div>
+        <div class="fnode fn5">Team Prediction &amp; Rules Engine</div>
+        <div class="fnode fn6">Assigned · L1 / L2 / L3</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="about" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">About the solution</div>
+      <h2>What this prototype does</h2>
+    </div>
+    <div class="about-box">
+      <p>This solution uses <b>Generative AI</b> to automatically identify and assign the correct support team for critical incidents (<b>P1 and P2</b>) in ServiceNow, based on the selected impacted service. When an incident is raised, the system analyzes key inputs — impacted service, historical incidents, CI/CD mappings, and past resolution patterns. Using GenAI and intelligent mapping, it predicts the most relevant support team (<b>L1 / L2 / L3</b>) responsible for resolving the issue.</p>
+      <p>The system can also automatically: suggest or trigger bridge calls with the right stakeholders, provide recommended troubleshooting steps based on similar past incidents, auto-populate incident details and resolution context, and continuously learn from closed tickets to improve future predictions.</p>
+      <p>By eliminating manual routing and guesswork, this solution ensures faster team identification, quicker bridge call setup, and reduced MTTR for P1/P2 incidents — enhancing efficiency, improving SLA adherence, and enabling a more intelligent, automated incident management process within ServiceNow.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Pipeline</div>
+      <h2>Seven modules, one incident lifecycle</h2>
+      <p>Each incident moves through the same sequence, from ingestion to a continuously improving prediction model.</p>
+    </div>
+    <div class="modules">
+      <div class="module"><div class="num">01</div><h3>Incident Ingestion</h3><p>Captures new P1/P2 incidents raised in ServiceNow along with the impacted service.</p></div>
+      <div class="module"><div class="num">02</div><h3>Context Analysis</h3><p>Analyzes historical incidents, CI/CD mappings, and past resolution patterns.</p></div>
+      <div class="module"><div class="num">03</div><h3>GenAI Team Prediction</h3><p>Uses GenAI and intelligent mapping to predict the correct L1/L2/L3 support team.</p></div>
+      <div class="module"><div class="num">04</div><h3>Bridge Call Automation</h3><p>Suggests or triggers bridge calls with the right stakeholders.</p></div>
+      <div class="module"><div class="num">05</div><h3>Resolution Assist</h3><p>Recommends troubleshooting steps based on similar past incidents.</p></div>
+      <div class="module"><div class="num">06</div><h3>Auto-Population</h3><p>Auto-populates incident details and resolution context in ServiceNow.</p></div>
+      <div class="module"><div class="num">07</div><h3>Continuous Learning</h3><p>Learns from closed tickets to continuously improve future team predictions.</p></div>
+      <div class="module" style="background:linear-gradient(135deg, rgba(59,108,246,0.16), rgba(47,216,201,0.10));">
+        <div class="num">Result</div>
+        <h3>Faster identification, lower MTTR</h3>
+        <p>Eliminates manual routing and guesswork across every P1/P2 incident.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="dashboard" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Interactive prototype · dummy data</div>
+      <h2>Incident routing dashboard</h2>
+      <p>Fully interactive: search and sort incidents, simulate a new incident being auto-routed, run through a bridge-call workflow, and check prediction accuracy trends. All data below is simulated for demo purposes.</p>
+    </div>
+
+    <div class="mock">
+      <div class="mock-top"><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span>sowjanya-16-a.github.io/GenAI-Auto-Support-Detection-Prototype</span></div>
+      <div class="mock-body">
+        <div class="mock-side">
+          <button class="nav-item active" data-panel="panel-routing">📊 Routing Dashboard</button>
+          <button class="nav-item" data-panel="panel-predict">🧭 Incident &amp; Prediction</button>
+          <button class="nav-item" data-panel="panel-bridge">📞 Bridge Call Console</button>
+          <button class="nav-item" data-panel="panel-accuracy">📈 Prediction Accuracy</button>
+        </div>
+        <div class="mock-main">
+
+          <!-- ROUTING DASHBOARD -->
+          <div class="panel active" id="panel-routing">
+            <div class="cards">
+              <div class="card"><b id="kpi-open">–</b><span>Open P1/P2 incidents</span></div>
+              <div class="card risk"><b id="kpi-risk">–</b><span>SLA breach risk</span></div>
+              <div class="card pred"><b id="kpi-conf">–</b><span>Avg. prediction confidence</span></div>
+              <div class="card ok"><b id="kpi-assigned">–</b><span>Auto-assigned this week</span></div>
+            </div>
+            <div class="toolbar">
+              <input type="text" id="searchBox" placeholder="Search incident ID or service…">
+              <select id="slaFilter">
+                <option value="all">All SLA statuses</option>
+                <option value="On track">On track</option>
+                <option value="At risk">At risk</option>
+                <option value="Breached">Breached</option>
+              </select>
+              <div class="spacer"></div>
+              <button class="btn btn-primary" id="simulateBtn" style="padding:8px 16px; font-size:13px;">+ Simulate new incident</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th data-key="id">Incident <span class="arrow"></span></th>
+                  <th data-key="service">Impacted Service <span class="arrow"></span></th>
+                  <th data-key="team">Predicted Team <span class="arrow"></span></th>
+                  <th data-key="confidence">Confidence <span class="arrow"></span></th>
+                  <th data-key="sla">SLA <span class="arrow"></span></th>
+                </tr>
+              </thead>
+              <tbody id="incidentTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- INCIDENT & PREDICTION -->
+          <div class="panel" id="panel-predict">
+            <select id="predictSelect"></select>
+            <div class="predict-grid">
+              <div class="predict-card">
+                <div class="cap" style="font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase;">Predicted assignment</div>
+                <div class="gauge" id="gaugeEl"><b id="gaugeVal">–</b><span>confidence</span></div>
+                <p style="text-align:center; font-size:13.5px; margin:6px 0 0;">Team: <b id="predictTeam">–</b></p>
+                <p style="text-align:center; font-size:12px; color:var(--muted);" id="predictService">–</p>
+              </div>
+              <div class="predict-card">
+                <div class="cap" style="font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:10px;">Recommended troubleshooting steps</div>
+                <ul class="steps" id="stepsList"></ul>
+                <button class="btn btn-ghost" id="genNoteBtn" style="margin-top:8px; padding:8px 14px; font-size:12.5px;">⚙ Auto-populate resolution note</button>
+                <textarea id="noteArea" placeholder="Click 'Auto-populate resolution note' to generate…" readonly></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- BRIDGE CALL CONSOLE -->
+          <div class="panel" id="panel-bridge">
+            <div class="cap" style="font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">Stakeholder bridge calls</div>
+            <div id="bridgeList"></div>
+          </div>
+
+          <!-- PREDICTION ACCURACY -->
+          <div class="panel" id="panel-accuracy">
+            <div class="acc-grid">
+              <div class="chart-card">
+                <div class="cap" style="font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase;">Weekly team-prediction accuracy</div>
+                <div class="now" id="accNow">–</div>
+                <svg viewBox="0 0 400 140" width="100%" height="140" style="margin-top:8px;">
+                  <polyline id="accLine" fill="none" stroke="#2fd8c9" stroke-width="2.5" points=""/>
+                  <g id="accDots"></g>
+                </svg>
+              </div>
+              <div class="chart-card">
+                <div class="cap" style="font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Accuracy by team</div>
+                <div id="teamAccList"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="benefits">
+  <div class="wrap benefits">
+    <div class="qual">
+      <div class="eyebrow">Business benefits</div>
+      <h2>Qualitative impact</h2>
+      <h3>Improved operational efficiency</h3>
+      <ul>
+        <li>Reduced manual triage and routing effort</li>
+        <li>Faster P1/P2 resolution lifecycle</li>
+        <li>Better collaboration between support tiers (L1/L2/L3)</li>
+      </ul>
+      <h3>Governance &amp; compliance</h3>
+      <ul>
+        <li>Consistent, auditable team-assignment logic</li>
+        <li>Elimination of misrouted incidents</li>
+        <li>Improved audit readiness for incident handling</li>
+      </ul>
+      <h3>Enhanced visibility</h3>
+      <ul>
+        <li>Unified incident-routing dashboard and reporting</li>
+        <li>Continuous learning from closed tickets</li>
+      </ul>
+    </div>
+    <div class="quant">
+      <div class="eyebrow">Metrics</div>
+      <h2>Quantitative impact</h2>
+      <div style="margin-top:20px;">
+        <div class="metric-row"><span>Manual team routing effort</span><span class="imp down">↓ 60%</span></div>
+        <div class="metric-row"><span>Incorrect team assignment rate</span><span class="imp down">↓ 50%</span></div>
+        <div class="metric-row"><span>SLA breaches</span><span class="imp down">↓ 40%</span></div>
+        <div class="metric-row"><span>Mean time to resolve (MTTR)</span><span class="imp down">↓ 35%</span></div>
+        <div class="metric-row"><span>Bridge call setup time</span><span class="imp down">↓ 70%</span></div>
+        <div class="metric-row"><span>Support team productivity</span><span class="imp up">↑ 30%</span></div>
+        <div class="metric-row"><span>Team prediction accuracy</span><span class="imp up">↑ 90%</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Solution tech stack</div>
+      <h2>Built on ServiceNow + Azure</h2>
+    </div>
+    <div class="stack">
+      <span class="chip">ServiceNow APIs</span>
+      <span class="chip">Azure OpenAI / GenAI Models</span>
+      <span class="chip">Azure Functions</span>
+      <span class="chip">Azure Logic Apps</span>
+      <span class="chip">Azure Cognitive Search</span>
+      <span class="chip">Power BI</span>
+      <span class="chip">Azure SQL Database</span>
+      <span class="chip">Python / .NET Core</span>
+      <span class="chip">Azure Monitor</span>
+      <span class="chip">Microsoft Teams Bridge-Call Integration</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-left">
+      <b>GenAI Powered Auto Support Team Detection for P1/P2 Incidents in ServiceNow</b>
+      Team CDOC · Prototype — July 2026 · All dashboard data is simulated for demo purposes
+    </div>
+    <div class="f-left">© 2026 Cognizant</div>
+  </div>
+</footer>
+
+<script>
+/* ---------- Signature flow pulse ---------- */
+(function(){
+  const paths = ["p1","p2","p3","p4","p5","p6"];
+  const svg = document.querySelector(".flow-lines");
+  let i = 0;
+  function nextPulse(){
+    const old = svg.querySelector("circle");
+    if(old) old.remove();
+    const c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+    c.setAttribute("r","4"); c.setAttribute("class","pulse");
+    const anim = document.createElementNS("http://www.w3.org/2000/svg","animateMotion");
+    anim.setAttribute("dur","1.1s"); anim.setAttribute("calcMode","linear"); anim.setAttribute("fill","freeze");
+    const mpath = document.createElementNS("http://www.w3.org/2000/svg","mpath");
+    mpath.setAttributeNS("http://www.w3.org/1999/xlink","href","#"+paths[i]);
+    mpath.setAttribute("href","#"+paths[i]);
+    anim.appendChild(mpath); c.appendChild(anim); svg.appendChild(c);
+    anim.beginElement && anim.beginElement();
+    i = (i+1) % paths.length;
+    setTimeout(nextPulse, 1250);
+  }
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches) nextPulse();
+})();
+
+/* ---------- Dummy data model ---------- */
+const TEAMS = ["L1 · Field Ops","L2 · Integrations","L2 · Data Services","L2 · Identity","L3 · Platform Core","L3 · Data Platform"];
+const SERVICES = [
+  "Order Sync API","Warehouse Label Print","Payment Gateway","SAP CIDM Integration",
+  "Customer Portal Auth","Inventory Forecast Engine","Fleet Telemetry Ingest","Dealer Order Workflow",
+  "Parts Pricing Service","Equipment Firmware OTA"
+];
+const SERVICE_TEAM = {
+  "Order Sync API":"L2 · Integrations", "Warehouse Label Print":"L1 · Field Ops",
+  "Payment Gateway":"L3 · Platform Core", "SAP CIDM Integration":"L2 · Data Services",
+  "Customer Portal Auth":"L2 · Identity", "Inventory Forecast Engine":"L3 · Data Platform",
+  "Fleet Telemetry Ingest":"L3 · Data Platform", "Dealer Order Workflow":"L2 · Integrations",
+  "Parts Pricing Service":"L2 · Data Services", "Equipment Firmware OTA":"L1 · Field Ops"
+};
+const TEAM_STEPS = {
+  "L1 · Field Ops":["Check device/edge connectivity to the impacted service","Restart local sync agent and re-queue failed jobs","Verify recent firmware/config push did not regress the endpoint"],
+  "L2 · Integrations":["Inspect the last failed API payloads for schema drift","Check upstream/downstream queue depth and retry policy","Confirm the linked ADO/CI-CD deployment completed successfully"],
+  "L2 · Data Services":["Validate source-to-target field mapping for recent changes","Check batch job logs for truncation or timeout errors","Re-run the last successful data sync as a control test"],
+  "L2 · Identity":["Check SSO/token issuer health and certificate expiry","Review recent identity provider configuration changes","Validate session store latency and cache hit rate"],
+  "L3 · Platform Core":["Check core service dependency graph for cascading failures","Review recent platform deployment or config change history","Escalate to platform on-call if root cause spans multiple services"],
+  "L3 · Data Platform":["Check pipeline orchestration logs for stage failures","Validate upstream data freshness and volume anomalies","Review model/prediction service health if inference is impacted"]
+};
+const SLA_WEIGHTS = ["On track","On track","On track","At risk","At risk","Breached"];
+
+let incidents = [
+  mkIncident("INC1042","Order Sync API",94,"On track"),
+  mkIncident("INC1043","Warehouse Label Print",88,"At risk"),
+  mkIncident("INC1044","Payment Gateway",97,"Breached"),
+  mkIncident("INC1045","SAP CIDM Integration",91,"On track"),
+  mkIncident("INC1046","Customer Portal Auth",89,"On track"),
+  mkIncident("INC1047","Inventory Forecast Engine",93,"At risk")
+];
+let nextIncidentNum = 1048;
+
+function mkIncident(id, service, confidence, sla){
+  return { id, service, team: SERVICE_TEAM[service], confidence, sla };
+}
+
+let sortKey = null, sortDir = 1;
+
+function renderKPIs(){
+  document.getElementById("kpi-open").textContent = incidents.length;
+  document.getElementById("kpi-risk").textContent = incidents.filter(i=>i.sla!=="On track").length;
+  const avg = Math.round(incidents.reduce((s,i)=>s+i.confidence,0)/incidents.length);
+  document.getElementById("kpi-conf").textContent = avg + "%";
+  document.getElementById("kpi-assigned").textContent = 180 + incidents.length;
+}
+
+function slaTagClass(sla){ return sla==="On track" ? "low" : sla==="At risk" ? "med" : "high"; }
+
+function renderTable(){
+  const q = document.getElementById("searchBox").value.trim().toLowerCase();
+  const slaF = document.getElementById("slaFilter").value;
+  let rows = incidents.filter(r=>{
+    const matchesQ = !q || r.id.toLowerCase().includes(q) || r.service.toLowerCase().includes(q);
+    const matchesSla = slaF==="all" || r.sla===slaF;
+    return matchesQ && matchesSla;
+  });
+  if(sortKey){
+    rows = rows.slice().sort((a,b)=>{
+      let av=a[sortKey], bv=b[sortKey];
+      if(typeof av === "string"){ av=av.toLowerCase(); bv=bv.toLowerCase(); }
+      if(av<bv) return -1*sortDir; if(av>bv) return 1*sortDir; return 0;
+    });
+  }
+  const tbody = document.getElementById("incidentTableBody");
+  tbody.innerHTML = rows.map(r=>`
+    <tr${r._new? ' class="new-row"':''}>
+      <td>${r.id}</td><td>${r.service}</td><td>${r.team}</td>
+      <td class="conf">${r.confidence}%</td>
+      <td><span class="tag ${slaTagClass(r.sla)}">${r.sla}</span></td>
+    </tr>`).join("");
+  renderKPIs();
+}
+
+document.getElementById("searchBox").addEventListener("input", renderTable);
+document.getElementById("slaFilter").addEventListener("change", renderTable);
+
+document.querySelectorAll("th[data-key]").forEach(th=>{
+  th.addEventListener("click", ()=>{
+    const key = th.getAttribute("data-key");
+    sortDir = (sortKey===key) ? sortDir*-1 : 1;
+    sortKey = key;
+    document.querySelectorAll("th[data-key] .arrow").forEach(a=>a.textContent="");
+    th.querySelector(".arrow").textContent = sortDir===1 ? "▲" : "▼";
+    renderTable();
+  });
+});
+
+document.getElementById("simulateBtn").addEventListener("click", ()=>{
+  const service = SERVICES[Math.floor(Math.random()*SERVICES.length)];
+  const confidence = 84 + Math.floor(Math.random()*15);
+  const sla = SLA_WEIGHTS[Math.floor(Math.random()*SLA_WEIGHTS.length)];
+  const id = "INC" + (nextIncidentNum++);
+  const inc = mkIncident(id, service, confidence, sla);
+  inc._new = true;
+  incidents.unshift(inc);
+  renderTable();
+  populatePredictSelect();
+  setTimeout(()=>{ inc._new = false; }, 1700);
+});
+
+/* ---------- Incident & Prediction panel ---------- */
+function populatePredictSelect(){
+  const sel = document.getElementById("predictSelect");
+  const current = sel.value;
+  sel.innerHTML = incidents.map(i=>`<option value="${i.id}">${i.id} — ${i.service}</option>`).join("");
+  if(incidents.some(i=>i.id===current)) sel.value = current;
+  renderPredictPanel();
+}
+function renderPredictPanel(){
+  const sel = document.getElementById("predictSelect");
+  const inc = incidents.find(i=>i.id===sel.value) || incidents[0];
+  if(!inc) return;
+  document.getElementById("gaugeVal").textContent = inc.confidence + "%";
+  document.getElementById("gaugeEl").style.background =
+    `conic-gradient(var(--teal) ${inc.confidence*3.6}deg, rgba(255,255,255,0.08) 0deg)`;
+  document.getElementById("predictTeam").textContent = inc.team;
+  document.getElementById("predictService").textContent = inc.id + " · " + inc.service;
+  const steps = TEAM_STEPS[inc.team] || [];
+  document.getElementById("stepsList").innerHTML = steps.map(s=>`<li>${s}</li>`).join("");
+  document.getElementById("noteArea").value = "";
+}
+document.getElementById("predictSelect").addEventListener("change", renderPredictPanel);
+document.getElementById("genNoteBtn").addEventListener("click", ()=>{
+  const sel = document.getElementById("predictSelect");
+  const inc = incidents.find(i=>i.id===sel.value);
+  if(!inc) return;
+  document.getElementById("noteArea").value =
+`Incident: ${inc.id}
+Impacted service: ${inc.service}
+Predicted team: ${inc.team} (confidence ${inc.confidence}%)
+SLA status: ${inc.sla}
+
+Auto-generated summary:
+This incident was routed to ${inc.team} based on the impacted service and similarity to past
+resolutions for ${inc.service}. Recommended first action: ${(TEAM_STEPS[inc.team]||["review the incident"])[0]}.
+Bridge call stakeholders have been notified where required.`;
+});
+
+/* ---------- Bridge call console ---------- */
+const BC_STATES = ["Not started","Scheduled","In progress","Completed"];
+const bridgeState = {};
+function bcClass(s){ return s.toLowerCase().replace(/\s/g,""); }
+function renderBridgeList(){
+  const el = document.getElementById("bridgeList");
+  el.innerHTML = incidents.map(inc=>{
+    if(!(inc.id in bridgeState)) bridgeState[inc.id] = 0;
+    const state = BC_STATES[bridgeState[inc.id]];
+    const done = bridgeState[inc.id] === BC_STATES.length-1;
+    return `
+    <div class="bc-row">
+      <div class="bc-info">
+        <b>${inc.id} · ${inc.service}</b>
+        <span>Owner team: ${inc.team}</span>
+        <div class="bc-chips">
+          <span class="chip-sm">Support Lead</span>
+          <span class="chip-sm">Service Owner</span>
+          <span class="chip-sm">Duty Manager</span>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center;">
+        <span class="bc-status ${bcClass(state)}">${state}</span>
+        <button class="bc-action" data-id="${inc.id}" ${done? "disabled":""}>${done? "Done" : "Advance →"}</button>
+      </div>
+    </div>`;
+  }).join("");
+  el.querySelectorAll(".bc-action").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const id = btn.getAttribute("data-id");
+      bridgeState[id] = Math.min(bridgeState[id]+1, BC_STATES.length-1);
+      renderBridgeList();
+    });
+  });
+}
+
+/* ---------- Prediction accuracy panel ---------- */
+const WEEKLY_ACCURACY = [82,85,87,89,88,91,93,94,96];
+const TEAM_ACCURACY = {
+  "L1 · Field Ops":91, "L2 · Integrations":95, "L2 · Data Services":93,
+  "L2 · Identity":90, "L3 · Platform Core":97, "L3 · Data Platform":94
+};
+function renderAccuracyPanel(){
+  document.getElementById("accNow").textContent = WEEKLY_ACCURACY[WEEKLY_ACCURACY.length-1] + "%";
+  const w=400,h=140,pad=10;
+  const max=100,min=75;
+  const step=(w-2*pad)/(WEEKLY_ACCURACY.length-1);
+  const pts = WEEKLY_ACCURACY.map((v,idx)=>{
+    const x = pad + idx*step;
+    const y = h - pad - ((v-min)/(max-min))*(h-2*pad);
+    return [x,y];
+  });
+  document.getElementById("accLine").setAttribute("points", pts.map(p=>p.join(",")).join(" "));
+  const dotsG = document.getElementById("accDots");
+  dotsG.innerHTML = pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#2fd8c9"></circle>`).join("");
+
+  const list = document.getElementById("teamAccList");
+  list.innerHTML = Object.entries(TEAM_ACCURACY).map(([team,val])=>`
+    <div class="team-acc-row" style="display:block;">
+      <div style="display:flex; justify-content:space-between;"><span>${team}</span><span class="conf">${val}%</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${val}%"></div></div>
+    </div>`).join("");
+}
+
+/* ---------- Tab switching ---------- */
+document.querySelectorAll(".nav-item").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.getAttribute("data-panel")).classList.add("active");
+  });
+});
+
+/* ---------- Init ---------- */
+renderTable();
+populatePredictSelect();
+renderBridgeList();
+renderAccuracyPanel();
+</script>
+
+</body>
+</html>
